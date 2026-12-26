@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قوانين الفيزياء بالثلاثي الأبعاد</title>
+<meta name="claude:search" content="Glowing interactive 3D physics lab in Arabic and English: work, kinetic energy, potential energy, springs, conservation of energy and power. Drag to orbit, move sliders, watch live formulas and solve a challenge per law.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap">
+<style>
+:root{--c:#35e0ff;--ink:#f4f6ff;--dim:#9aa3c7;--glass:rgba(22,24,54,.62)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(120% 70% at 50% 0,#2a1a5e 0,#0b0b24 55%,#05050f 100%) fixed;color:var(--ink);font-family:Tajawal,Tahoma,sans-serif;max-width:760px;margin:auto;padding:14px 12px 40px;min-height:100vh}
+h1{text-align:center;font-size:clamp(24px,7vw,36px);font-weight:900;background:linear-gradient(90deg,#35e0ff,#b68cff,#ff5fa8,#35e0ff);background-size:300%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:g 7s linear infinite}
+@keyframes g{to{background-position:300%}}
+.sub{text-align:center;color:var(--dim);font-size:14px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+button{font:700 15px Tajawal,Tahoma;color:var(--ink);background:var(--glass);border:1px solid #ffffff1c;border-radius:14px;padding:10px 6px;cursor:pointer;transition:.25s}
+button[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 18px -2px var(--c),inset 0 0 14px -6px var(--c);transform:translateY(-2px)}
+#stage{position:relative;height:min(58vh,480px);border-radius:24px;overflow:hidden;border:1px solid #ffffff22;box-shadow:0 0 40px -8px var(--c);touch-action:none;transition:box-shadow .5s}
+#stage canvas{display:block;cursor:grab}
+#big{position:absolute;top:10px;inset-inline:0;text-align:center;pointer-events:none;direction:ltr;font-size:clamp(34px,10vw,52px);font-weight:900;text-shadow:0 0 22px var(--c);font-variant-numeric:tabular-nums}
+#hint{position:absolute;bottom:8px;inset-inline:0;text-align:center;font-size:12px;color:#ffffff80;pointer-events:none}
+.box{background:var(--glass);backdrop-filter:blur(14px);border:1px solid #ffffff18;border-radius:18px;padding:14px 16px;margin-top:12px}
+#f{direction:ltr;text-align:center;font-family:Cambria,serif;font-size:clamp(17px,5vw,23px);color:var(--c);font-variant-numeric:tabular-nums}
+label{display:block;padding:7px 0}label div{display:flex;justify-content:space-between;font-weight:700}
+output{color:var(--c);direction:ltr}
+input[type=range]{width:100%;appearance:none;height:8px;border-radius:9px;margin-top:10px;background:linear-gradient(90deg,#ff5fa8,var(--c));direction:ltr}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 0 14px 3px var(--c)}
+p{line-height:1.9}.en{direction:ltr;text-align:left;color:var(--dim);font-size:13px}
+h2{font-size:18px;margin-bottom:6px}
+#opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;direction:ltr}
+#opts button.ok{background:#12a86a;border-color:#4dffb0}#opts button.no{background:#a3244a;animation:s .3s}
+@keyframes s{33%{transform:translateX(-6px)}66%{transform:translateX(6px)}}
+.heart{position:fixed;bottom:-30px;font-size:26px;pointer-events:none;animation:up 2.6s ease-out forwards}
+@keyframes up{to{transform:translateY(-105vh) rotate(40deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){h1,.heart{animation:none}.heart{display:none}}
+</style>
+<style>body{background:#1c2429}h1{animation:none;background:none;color:#e8ece9;-webkit-text-fill-color:#e8ece9}#stage,button[aria-pressed=true]{box-shadow:none}#big{text-shadow:none}.box,button{background:#263037;backdrop-filter:none}</style></head>
+<body>
+<h1>مختبر الفيزياء ثلاثي الأبعاد</h1>
+<div class="sub">اسحب بإصبعك وشوفي القانون يتحرك <a href="index.html" style="color:#8fd0c0">رجوع للمذاكرة</a></div>
+<nav id="tabs"></nav>
+<div id="stage"><div id="big"></div><div id="hint">اسحب للدوران · قرّب بإصبعين</div></div>
+<div class="box"><div id="f"></div></div>
+<div class="box" id="ctl"></div>
+<div class="box"><p id="ar"></p><p class="en" id="en"></p></div>
+<div class="box"><h2>تحدي سريع</h2><p id="q"></p><div id="opts"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=i=>document.getElementById(i), stage=$('stage');
+if(!window.THREE){$('big').textContent='تأكد من الإنترنت';throw 0}
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x222c32);scene.fog=new THREE.FogExp2(0x222c32,.018);
+const cam=new THREE.PerspectiveCamera(42,1,.1,300), R=new THREE.WebGLRenderer({antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;stage.appendChild(R.domElement);
+scene.add(new THREE.HemisphereLight(0x8899ff,0x110822,.55));
+const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(4,14,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-10,right:10,top:12,bottom:-6});scene.add(sun);
+const rim=new THREE.PointLight(0x35e0ff,1.1,30);rim.position.set(-6,5,-4);scene.add(rim);
+const rim2=new THREE.PointLight(0xff5fa8,1,30);rim2.position.set(6,3,-3);scene.add(rim2);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(14,64),new THREE.MeshStandardMaterial({color:0x14143a,metalness:0,roughness:.95}));
+floor.rotation.x=-Math.PI/2;floor.position.y=-.02;floor.receiveShadow=true;scene.add(floor);
+const grid=new THREE.GridHelper(28,28,0x4a3fb0,0x2a2766);grid.material.transparent=true;grid.material.opacity=.55;scene.add(grid);
+{const p=[];for(let i=0;i<900;i++){const v=V().setFromSphericalCoords(50+Math.random()*40,Math.acos(Math.random()*.95),Math.random()*7);p.push(v.x,v.y,v.z)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+ var stars=new THREE.Points(g,new THREE.PointsMaterial({color:0xbfd0ff,size:.22,fog:false}));}
+
+let composer=null;
+if(0){composer=null&&new THREE.EffectComposer(R);composer.addPass(new THREE.RenderPass(scene,cam));
+ composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(256,256),.75,.5,.55))}
+
+let G=new THREE.Group();scene.add(G);
+const mat=(c,glow=.12,o={})=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:glow,roughness:.28,metalness:.45,...o});
+function add(geo,m,x=0,y=0,z=0,parent=G){const e=new THREE.Mesh(geo,m);e.position.set(x,y,z);e.castShadow=true;e.receiveShadow=true;parent.add(e);return e}
+const sphere=(r,c,x,y,z=0,glow)=>add(new THREE.SphereGeometry(r,40,28),mat(c,glow),x,y,z);
+const slab=(w,h,d,c,x,y,z=0,glow)=>add(new THREE.BoxGeometry(w,h,d),mat(c,glow),x,y,z);
+function crate(s,c){const g=new THREE.Group();G.add(g);const geo=new THREE.BoxGeometry(s,s,s);
+ add(geo,mat(c,.08,{transparent:true,opacity:.88}),0,0,0,g);g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0xffffff})));
+ add(new THREE.OctahedronGeometry(s*.22),mat(0xffffff,.6),0,0,s*.52,g);return g}
+function arrow(c){const g=new THREE.Group(),m=mat(c,.9);G.add(g);
+ const sh=add(new THREE.CylinderGeometry(.09,.09,1,16),m,0,0,0,g),tip=add(new THREE.ConeGeometry(.26,.55,24),m,0,0,0,g);
+ return (x,y,dx,dy,z=0)=>{const l=Math.hypot(dx,dy);g.visible=l>.1;if(!g.visible)return;g.position.set(x,y,z);g.rotation.z=Math.atan2(dy,dx)-Math.PI/2;
+  const s=Math.max(l-.45,.05);sh.scale.y=s;sh.position.y=s/2;tip.position.y=s+.27}}
+function bar(c,x,z=-2.6){add(new THREE.CylinderGeometry(.42,.42,4,24,1,true),mat(c,.3,{transparent:true,opacity:.13,side:THREE.DoubleSide}),x,2,z).castShadow=false;
+ const m=add(new THREE.CylinderGeometry(.36,.36,1,24),mat(c,.75),x,0,z);
+ return v=>{const h=Math.max(Math.min(v,1)*4,.03);m.scale.y=h;m.position.y=h/2}}
+function trail(c,n=40){const a=[...Array(n)].map((_,i)=>{const s=add(new THREE.SphereGeometry(.13*(1-i/n),8,8),mat(c,1,{transparent:true,opacity:1-i/n}),0,-9,0);s.castShadow=false;return s});
+ const h=[];return p=>{h.unshift(p.clone());h.length>n*2&&h.pop();a.forEach((s,i)=>h[i*2]&&s.position.copy(h[i*2]))}}
+const num=v=>Math.round(v*10)/10, rad=d=>d*Math.PI/180;
+
+const L=[
+{t:'الشغل',c:'#35e0ff',u:'J',s:[['F','القوة','N',0,30,10,1],['s','المسافة','m',1,8,4,.5],['a','الزاوية','°',0,180,60,1]],
+ ar:'الشغل = القوة × المسافة × جتا الزاوية. بس الجزء اللي باتجاه الحركة (السهم الأخضر) يشتغل. عند 90 الشغل صفر، وأكثر من 90 سالب.',
+ en:'Only the component along the motion (green arrow) does work. Zero at 90°, negative above 90°.',
+ q:['قوة 20 N بزاوية 60° تحرك جسم 5 m، كم الشغل؟',['100 J','50 J','86 J'],1],
+ make(){slab(11,.06,1.8,0x4a3fb0,0,.02,0,.35);const b=crate(1.4,0xffb020),F=arrow(0xff3d7f),H=arrow(0x3dffa0);slab(.08,.9,2,0xffffff,-4,.45);const finish=slab(.08,.9,2,0x3dffa0,0,.45,0,.8);const tr=trail(0xffb020,24);
+  return (p,t)=>{const k=Math.min(1,(t%3.2)/2.4),e=k*k*(3-2*k),x=-4+p.s*e,c=Math.cos(rad(p.a)),l=p.F/6;b.position.set(x,.75,0);finish.position.x=-4+p.s;
+   F(x,1.55,l*c,l*Math.sin(rad(p.a)));H(x,1.55,l*c,0,.35);tr(V(x-.7,.3,0));const W=num(p.F*p.s*c);return [W,`W = F s cos θ = ${p.F} × ${p.s} × ${c.toFixed(2)}`]}}},
+{t:'الطاقة الحركية',c:'#ff5fa8',u:'J',s:[['m','الكتلة','kg',1,10,2,1],['v','السرعة','m/s',0,12,6,.5]],
+ ar:'طاقة الجسم بسبب حركته. ضاعف السرعة وشوف الطاقة تصير أربع أضعاف (العمود الوردي).',
+ en:'Energy of motion. Double the speed and the energy becomes four times bigger.',
+ q:['كتلة 4 kg وسرعتها 5 m/s، كم طاقتها الحركية؟',['20 J','100 J','50 J'],2],
+ make(){add(new THREE.TorusGeometry(3.6,.07,12,100),mat(0x8a6bff,.8),0,.08,0).rotation.x=Math.PI/2;const b=new THREE.Group();G.add(b);
+  add(new THREE.IcosahedronGeometry(1,1),mat(0xff5fa8,.25,{flatShading:true}),0,0,0,b);const e=bar(0xff5fa8,0,0),tr=trail(0xff5fa8,45);let a=0,last=0;
+  return (p,t)=>{a+=p.v/3.6*Math.min(t-last,.05);last=t;const r=.55+p.m*.06,x=3.6*Math.cos(a),z=3.6*Math.sin(a);b.scale.setScalar(r);b.position.set(x,r+.05,z);b.rotation.x+=p.v*.01;b.rotation.z+=p.v*.007;
+   tr(b.position);const E=.5*p.m*p.v*p.v;e(E/720);return [num(E),`KE = ½ m v² = ½ × ${p.m} × ${p.v}²`]}}},
+{t:'طاقة الوضع',c:'#3dffa0',u:'J',s:[['m','الكتلة','kg',1,10,2,1],['h','الارتفاع','m',0,6,4,.5]],
+ ar:'كل ما ارتفع الجسم زادت طاقة وضعه، والشغل اللي رفعته فيه ينخزن داخله (g = 10).',
+ en:'The higher you lift it, the more energy it stores (g = 10).',
+ q:['رفعنا 3 kg مسافة 4 m (g=10)، كم طاقة الوضع؟',['12 J','120 J','70 J'],1],
+ make(){for(let i=0;i<=6;i++){const r=add(new THREE.TorusGeometry(1.3,.035,8,64),mat(0x8a6bff,.7),0,i+.05,0);r.rotation.x=Math.PI/2}
+  const b=crate(1.1,0x22c98a),e=bar(0x3dffa0,3,0),W=arrow(0xff3d7f);const ring=add(new THREE.TorusGeometry(1.3,.1,10,64),mat(0x3dffa0,1),0,0,0);ring.rotation.x=Math.PI/2;
+  return (p,t)=>{const y=p.h+.6+Math.sin(t*2)*.05;b.position.set(0,y,0);b.rotation.y=t*.6;ring.position.y=p.h+.05;W(0,y-.55,0,-(.5+p.m*.16),.6);const U=p.m*10*p.h;e(U/600);return [num(U),`U = m g h = ${p.m} × 10 × ${p.h}`]}}},
+{t:'النابض',c:'#b68cff',u:'J',s:[['k','ثابت النابض','N/m',50,500,200,10],['x','الاستطالة','m',-2,2,1.5,.1]],
+ ar:'النابض يرجّع عكس الإزاحة (السهم الأحمر). سحبت أو ضغطت الطاقة موجبة لأنها تعتمد على مربع x.',
+ en:'The spring pushes back against the displacement. Energy depends on x squared.',
+ q:['نابض k = 100 واستطالته 2 m، كم طاقته؟',['200 J','100 J','400 J'],0],
+ make(){slab(.5,2.6,2.2,0x3a3a80,-5,1.3);class H extends THREE.Curve{getPoint(u,o=V()){const a=u*Math.PI*22;return o.set(u,Math.cos(a)*.5,Math.sin(a)*.5)}}
+  const c=add(new THREE.TubeGeometry(new H(),420,.085,10),mat(0xb68cff,.18),-4.75,.75),b=crate(1.4,0x8a5cff),F=arrow(0xff3d7f),e=bar(0x3dffa0,4.5);slab(.06,.04,2.4,0xffffff,0,.04,0,.8);let x=0,v=0;
+  return p=>{v=(v+(p.x-x)*.09)*.86;x+=v;b.position.set(x,.75,0);c.scale.x=x-.7+4.75;F(x,1.75,-p.k*x/260,0);const U=.5*p.k*p.x*p.x;e(U/1000);return [num(U),`U = ½ k x² = ½ × ${p.k} × ${p.x}²`]}}},
+{t:'حفظ الطاقة',c:'#ffd23f',u:'m/s',s:[['H','ارتفاع البداية','m',.5,3.5,2.5,.1]],
+ ar:'فوق كلها طاقة وضع (أخضر) وتحت كلها حركية (وردي) ومجموعهم ما يتغير أبد. الرقم الكبير سرعته الحين.',
+ en:'Potential (green) turns into kinetic (pink) and back; the total never changes.',
+ q:['كرة تسقط من 5 m (g=10)، كم سرعتها بالأسفل؟',['10 m/s','50 m/s','7 m/s'],0],
+ make(){slab(3,.18,.5,0x8a6bff,0,6.5,0,.6);for(const x of[-1.6,1.6])slab(.14,6.6,.14,0x3a3a80,x*2.9,3.3,-1);slab(9.4,.12,.12,0x3a3a80,0,6.5,-1);
+  const b=sphere(.5,0xffd23f,0,1,0,.55),s=add(new THREE.CylinderGeometry(.035,.035,1,8),mat(0xffffff,.4)),U=bar(0x3dffa0,-3.8),K=bar(0xff5fa8,3.8),tr=trail(0xffd23f,35);let ph=0,last=0;
+  return (p,t)=>{const len=5.5,A=Math.acos(1-p.H/len);ph+=Math.min(t-last,.05)*1.55;last=t;const a=A*Math.cos(ph),x=len*Math.sin(a),y=6.5-len*Math.cos(a),h=y-1;
+   b.position.set(x,y,0);tr(b.position);s.scale.y=len;s.position.set(x/2,(6.5+y)/2,0);s.rotation.z=a;U(h/3.5);K((p.H-h)/3.5);const v=Math.sqrt(20*Math.max(0,p.H-h));
+   return [v.toFixed(1),`v = √(2g(H−h)) = √(20 × (${p.H} − ${h.toFixed(1)}))`]}}},
+{t:'القدرة',c:'#ff9140',u:'W',s:[['m','الكتلة','kg',10,200,100,5],['h','الارتفاع','m',1,5,4,.5],['T','الزمن','s',1,10,3,.5]],
+ ar:'القدرة هي سرعة إنجاز الشغل. نفس الحمل ونفس الارتفاع بوقت أقل يعني قدرة أكبر.',
+ en:'Power is how fast work is done: same lift, less time, more power.',
+ q:['محرك ينجز 600 J في 3 s، كم قدرته؟',['1800 W','200 W','603 W'],1],
+ make(){for(const x of[-1.5,1.5])slab(.2,7.4,.2,0x3a3a80,x,3.7,-.3);slab(3.3,.25,.4,0x3a3a80,0,7.4,-.3);const gear=add(new THREE.TorusKnotGeometry(.35,.11,80,12),mat(0xff9140,.7),0,7.4,.2);
+  const b=crate(1.5,0xff7a1a),c=add(new THREE.CylinderGeometry(.04,.04,1,8),mat(0xffffff,.4)),e=bar(0xff9140,3.3,0);
+  return (p,t)=>{const k=Math.min(1,(t%(p.T+1))/p.T),y=.75+p.h*k;b.position.set(0,y,0);gear.rotation.z=k*p.h*4;const l=7.4-y-.75;c.scale.y=l;c.position.set(0,y+.75+l/2,0);
+   const P=p.m*10*p.h/p.T;e(P/3000);return [num(P),`P = mgh / t = ${p.m}×10×${p.h} / ${p.T}`]}}}
+];
+
+let cur,P={},t0=0,yaw=.45,pitch=.28,zoom=1,fly=2.2;
+function hearts(){for(let i=0;i<18;i++){const h=document.createElement('div');h.className='heart';h.textContent=['♥','✦','♥'][i%3];
+ h.style.cssText=`left:${Math.random()*95}vw;animation-delay:${Math.random()*.8}s;color:hsl(${320+Math.random()*60} 100% 70%)`;document.body.appendChild(h);setTimeout(()=>h.remove(),3600)}}
+function show(i){
+ scene.remove(G);G.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&o.material.dispose()});G=new THREE.Group();scene.add(G);
+ const l=L[i];cur=l.make();P={};document.documentElement.style.setProperty('--c',l.c);$('ar').textContent=l.ar;$('en').textContent=l.en;$('ctl').innerHTML='';
+ l.s.forEach(([k,name,u,a,b,v,step])=>{P[k]=v;const el=document.createElement('label');el.innerHTML=`<div><span>${name}</span><output>${v} ${u}</output></div><input type="range" min="${a}" max="${b}" step="${step}" value="${v}">`;
+  el.querySelector('input').oninput=e=>{P[k]=+e.target.value;el.querySelector('output').textContent=P[k]+' '+u};$('ctl').appendChild(el)});
+ $('q').textContent=l.q[0];$('opts').innerHTML='';l.q[1].forEach((o,j)=>{const b=document.createElement('button');b.textContent=o;
+  b.onclick=()=>{if(j===l.q[2]){b.className='ok';hearts()}else b.className='no'};$('opts').appendChild(b)});
+ [...$('tabs').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));t0=performance.now();fly=1.7;
+}
+L.forEach((l,i)=>{const b=document.createElement('button');b.textContent=l.t;b.style.setProperty('--c',l.c);b.onclick=()=>show(i);$('tabs').appendChild(b)});
+const pts=new Map();let pinch=0,idle=0;
+stage.onpointerdown=e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);stage.setPointerCapture(e.pointerId)};
+stage.onpointerup=stage.onpointercancel=e=>{pts.delete(e.pointerId);pinch=0};
+stage.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;pts.set(e.pointerId,[e.clientX,e.clientY]);idle=performance.now();
+ if(pts.size>1){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom=Math.max(.55,Math.min(1.8,zoom*pinch/d));pinch=d;return}
+ yaw-=(e.clientX-o[0])*.008;pitch=Math.max(.02,Math.min(1.35,pitch+(e.clientY-o[1])*.008))};
+function size(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h);composer&&composer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();show(+location.hash.slice(1)||0);
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let last='';
+R.setAnimationLoop(()=>{const now=performance.now(),[v,f]=cur(P,(now-t0)/1000),u=L.find(l=>l.c===document.documentElement.style.getPropertyValue('--c')).u,s=v+' '+u;
+ if(s+f!==last){last=s+f;$('big').textContent=s;$('f').textContent=f+' = '+s}
+ fly+=(1-fly)*.05;
+ const sway=calm||now-idle<4000?0:Math.sin(now/3500)*.22,d=Math.max(14,13.5/cam.aspect)*zoom*fly,y=yaw+sway;
+ cam.position.set(Math.sin(y)*Math.cos(pitch)*d,3+Math.sin(pitch)*d,Math.cos(y)*Math.cos(pitch)*d);cam.lookAt(0,3,0);
+ composer?composer.render():R.render(scene,cam)});
+</script>
+</body>
+</html>
