@@ -35,15 +35,15 @@ h2{font-size:18px;margin-bottom:6px}
 @keyframes up{to{transform:translateY(-105vh) rotate(40deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){h1,.heart{animation:none}.heart{display:none}}
 </style>
-<style>body{background:#1c2429}h1{animation:none;background:none;color:#e8ece9;-webkit-text-fill-color:#e8ece9}#stage,button[aria-pressed=true]{box-shadow:none}#big{text-shadow:none}.box,button{background:#263037;backdrop-filter:none}</style></head>
+<style>body{background:#1c2429}h1{animation:none;background:none;color:#e8ece9;-webkit-text-fill-color:#e8ece9}#stage,button[aria-pressed=true]{box-shadow:none}#big{text-shadow:none}.box,button{background:#263037;backdrop-filter:none}.back{display:block;text-align:center;color:#8fd0c0;margin:8px 0}#name{text-align:center}</style></head>
 <body>
 <h1>مختبر الفيزياء ثلاثي الأبعاد</h1>
-<div class="sub">اسحب بإصبعك وشوفي القانون يتحرك <a href="index.html" style="color:#8fd0c0">رجوع للمذاكرة</a></div>
-<nav id="tabs"></nav>
+<div class="sub">اسحب بإصبعك وشوفي القانون يتحرك</div>
+<a class="back" href="index.html">→ رجوع للمواضيع</a><h2 id="name"></h2><div class="box"><h2>الفكرة ببساطة</h2><p id="idea"></p></div>
 <div id="stage"><div id="big"></div><div id="hint">اسحب للدوران · قرّب بإصبعين</div></div>
 <div class="box"><div id="f"></div></div>
 <div class="box" id="ctl"></div>
-<div class="box"><p id="ar"></p><p class="en" id="en"></p></div>
+<div class="box"><h2>طريقة الحل</h2><ol id="steps" style="padding-inline-start:22px;line-height:2"></ol></div><div class="box" hidden><p id="ar"></p><p class="en" id="en"></p></div>
 <div class="box"><h2>تحدي سريع</h2><p id="q"></p><div id="opts"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -137,19 +137,64 @@ const L=[
    const P=p.m*10*p.h/p.T;e(P/3000);return [num(P),`P = mgh / t = ${p.m}×10×${p.h} / ${p.T}`]}}}
 ];
 
-let cur,P={},t0=0,yaw=.45,pitch=.28,zoom=1,fly=2.2;
+/* مشاهد إضافية */
+L.push(
+{t:'الشغل الموجب والسالب والصفر',c:'#7fd1ae',u:'J',s:[['a','الزاوية','°',0,180,90,1]],q:['زاوية القوة 90°، كم الشغل؟',['صفر','موجب','سالب'],0],
+ make(){slab(11,.06,1.8,0x4a5a66,0,.02,0,.1);const b=crate(1.4,0xd9a441),F=arrow(0xe8607a),M=arrow(0x7fd1ae);
+  return (p,t)=>{const x=-3+6*((t%3)/3);b.position.set(x,.75,0);F(x,1.6,2.4*Math.cos(rad(p.a)),2.4*Math.sin(rad(p.a)));M(x,.75,2,0,1.2);const c=Math.cos(rad(p.a)),W=num(10*4*c);
+   return [W,`W = 10 × 4 × cos ${p.a}° — ${Math.abs(c)<.02?'صفر':c>0?'موجب':'سالب'}`]}}},
+{t:'الشغل بقوة متغيرة',c:'#6cc4e8',u:'J',s:[['x','المسافة','m',0,5,5,.1]],q:['F = 2x من 0 إلى 3، كم الشغل؟',['6 J','9 J','18 J'],1],
+ make(){const bars=[...Array(20)].map((_,i)=>slab(.22,1,.6,0x6cc4e8,-3+i*.3,0));const b=crate(.6,0xd9a441);
+  return p=>{bars.forEach((m,i)=>{const x=(i+.5)*.25,h=(7-2*x+3*x*x)/13;m.scale.y=h;m.position.y=h/2;m.visible=x<=p.x});b.position.set(-3+p.x*1.2,.3,1.2);
+   const W=num(7*p.x-p.x*p.x+p.x**3);return [W,`W = ∫(7−2x+3x²)dx = 7x − x² + x³`]}}},
+{t:'الوحدات والأبعاد',c:'#c9b6ff',u:'J',s:[['F','القوة','N',1,10,1,1],['d','المسافة','m',1,5,1,1]],q:['1 J كم يساوي erg؟',['10⁵','10⁷','10³'],1],
+ make(){for(let i=0;i<=5;i++)slab(.06,.3,1.6,0x8a97a3,-3+i*1.2,.15);const b=crate(.9,0xc9b6ff),F=arrow(0xe8607a);
+  return (p,t)=>{const x=-3+p.d*1.2*Math.min(1,(t%3)/2);b.position.set(x,.5,0);F(x,1.2,.4+p.F*.25,0);const W=p.F*p.d;return [W,`${p.F} N × ${p.d} m = ${W} J = ${W}×10⁷ erg`]}}},
+{t:'الطاقة وتحولاتها',c:'#f0d264',u:'J',s:[['E','الطاقة الداخلة','J',10,100,60,5]],q:['المحرك يحول الطاقة من ماذا إلى ماذا؟',['كهربائية→ميكانيكية','ميكانيكية→كهربائية','حرارية→ضوئية'],0],
+ make(){slab(1.2,1.6,1,0x3f6f8f,-3,.8);const fan=new THREE.Group();G.add(fan);fan.position.set(2.5,2,0);for(let i=0;i<4;i++){const a=i*Math.PI/2,m=add(new THREE.BoxGeometry(1.3,.35,.08),mat(0x7fd1ae,.2),Math.cos(a)*.75,Math.sin(a)*.75,0,fan);m.rotation.z=a}
+  slab(.2,2,.2,0x8a97a3,2.5,1,-.2);const dots=[...Array(8)].map(()=>sphere(.14,0xf0d264,0,0,0,.8));
+  return (p,t)=>{fan.rotation.z=-t*p.E/15;dots.forEach((d,i)=>{const k=(t*.5+i/8)%1;d.position.set(-2.4+4.9*k,1.2+k*.8,0)});return [p.E,'كهربائية → حركية (الطاقة لا تفنى)']}}},
+{t:'إيقاف المركبة',c:'#ff8a65',u:'m',s:[['v','السرعة','m/s',2,20,10,1],['mu','الاحتكاك μ','',.2,1,.5,.05]],q:['ضاعفنا السرعة، مسافة التوقف تصير؟',['ضعفين','4 أضعاف','نفسها'],1],
+ make(){slab(14,.06,2,0x4a5a66,1,.02);const car=new THREE.Group();G.add(car);add(new THREE.BoxGeometry(1.6,.55,1),mat(0xff8a65,.15),0,.55,0,car);add(new THREE.BoxGeometry(.8,.45,.95),mat(0x6cc4e8,.15),-.15,1.05,0,car);
+  for(const x of[-.55,.55])for(const z of[-.52,.52])add(new THREE.CylinderGeometry(.27,.27,.2,20),mat(0x222222,0),x,.27,z,car).rotation.x=Math.PI/2;const stop=slab(.1,1.2,2.2,0xe8607a,0,.6);
+  return (p,t)=>{const d=p.v*p.v/(20*p.mu),sc=Math.min(1,9/d),k=Math.min(1,(t%4)/2.5);car.position.x=-5+d*sc*(1-(1-k)*(1-k));stop.position.x=-4.1+d*sc;return [num(d),`x = v² / 2μg = ${p.v}² / (2×${p.mu}×10)`]}}},
+{t:'طاقة الوضع والاتزان',c:'#9ad06c',u:'',s:[['n','1 مستقر · 2 قلق · 3 متعادل','',1,3,1,1]],q:['كرة بقعر وعاء، اتزانها؟',['مستقر','قلق','متعادل'],0],
+ make(){const shape=(f)=>{const g=new THREE.Group();G.add(g);for(let i=-20;i<=20;i++){const x=i*.2;add(new THREE.SphereGeometry(.13,10,10),mat(0x8a97a3,.1),x,f(x),0,g)}return g};
+  const F=[x=>.6+x*x*.22,x=>3.6-x*x*.22,x=>1.2],S=F.map(shape),b=sphere(.42,0x9ad06c,0,1,0,.3);
+  return (p,t)=>{const i=p.n-1;S.forEach((g,j)=>g.visible=i===j);let x;const k=t%4;if(i===0)x=2.6*Math.cos(t*2.2)*Math.exp(-k*.5);else if(i===1)x=Math.min(3.5,.05*Math.exp(k*1.4));else x=Math.min(2,k*.8);
+   b.position.set(x,F[i](x)+.5,0);return [['مستقر','قلق','متعادل'][i],['U أصغر ما يمكن ويرجع','U أكبر ما يمكن ويبتعد','U ثابتة ويبقى مكانه'][i]]}}},
+{t:'طاقة الوضع الكهربائية',c:'#e88fd0',u:'J',s:[['r','المسافة','m',1,6,3,.1]],q:['قربنا بروتونين، طاقة الوضع؟',['تزداد','تقل','ثابتة'],0],
+ make(){const a=sphere(.8,0xe8607a,0,2),b=sphere(.8,0xe8607a,0,2),A=arrow(0xf0d264),B=arrow(0xf0d264),e=bar(0xe88fd0,0);
+  return p=>{const h=p.r/2+.4,l=Math.min(2.5,3/p.r);a.position.x=-h;b.position.x=h;A(-h-.9,2,-l,0);B(h+.9,2,l,0);const U=9e9*1e-12/p.r;e(U/.009);return [U.toFixed(4),`U = 9×10⁹ × (1µC)² / ${p.r}`]}}}
+);
+const IDEA={
+'الشغل':['تخيلي تدفعين عربة: إذا ما تحركت ما سويتي شغل مهما تعبتي.',['حددي القوة والمسافة والزاوية','خذي جتا الزاوية (60° = 0.5)','اضربي الثلاثة']],
+'الشغل الموجب والسالب والصفر':['تساعدين الحركة = موجب، تعاكسينها = سالب، عمودية عليها = صفر.',['شوفي اتجاه القوة والحركة','أقل من 90 موجب','90 صفر وأكثر سالب']],
+'الشغل بقوة متغيرة':['القوة تتغير كل شوي، فنقطع الطريق شرائح صغيرة ونجمعها، وهذا هو التكامل.',['اكتبي F بدلالة x','كاملي: xⁿ تصير xⁿ⁺¹/(n+1)','عوضي النهاية ناقص البداية']],
+'الوحدات والأبعاد':['الجول هو دفعك بقوة 1 نيوتن مسافة 1 متر.',['حولي كل شي لنيوتن ومتر وكيلوغرام','1 J = 10⁷ erg','أبعاده M L² T⁻²']],
+'الطاقة وتحولاتها':['الطاقة مثل الفلوس: تتحول من شكل لشكل بس ما تختفي.',['شنو الداخل؟','شنو الطالع؟','مثال: السخان كهربائية إلى حرارة']],
+'الطاقة الحركية':['أي شي يتحرك عنده طاقة، وكل ما أسرع زادت وبقوة.',['ربعي السرعة أول','اضربي بالكتلة','خذي النصف']],
+'إيقاف المركبة':['السيارة الأسرع تحتاج مسافة أطول بكثير حتى توقف.',['طاقتها الحركية تروح للفرامل','x = E / F','ومع الاحتكاك x = v²/2μg']],
+'طاقة الوضع والاتزان':['الأشياء تحب تنزل لأوطأ طاقة، مثل الكرة بقعر الصحن.',['ابعدي الجسم شوي','يرجع = مستقر','يهرب = قلق، يبقى = متعادل']],
+'طاقة وضع الجاذبية':['ترفعين شنطتك للرف: تعبك انخزن فيها، ولو طاحت يطلع.',['الكتلة بالكيلوغرام','g = 10','اضربي m × g × h']],
+'طاقة الوضع':['ترفعين شنطتك للرف: تعبك انخزن فيها، ولو طاحت يطلع.',['الكتلة بالكيلوغرام','g = 10','اضربي m × g × h']],
+'النابض':['كل ما سحبتي المطاط أكثر صار أقوى ويبي يرجع.',['حولي الاستطالة للمتر','ربعيها','اضربي بـ k وخذي النصف']],
+'طاقة الوضع الكهربائية':['شحنتين متشابهين يكرهون بعض، فتقريبهم يحتاج شغل وينخزن.',['اضربي الشحنتين','اضربي بـ 9×10⁹','اقسمي على المسافة']],
+'حفظ الطاقة':['المرجوحة: فوق واقفة وعالية، تحت سريعة وواطية، والمجموع نفسه.',['اكتبي الطاقة بالبداية','اكتبيها بالنهاية','ساويهم وطلعي المجهول']],
+'القدرة':['اثنين يشيلون نفس الكرتون، اللي يخلص أسرع قدرته أكبر.',['احسبي الشغل','قسميه على الزمن','الناتج بالواط']]};
+let curL,cur,P={},t0=0,yaw=.45,pitch=.28,zoom=1,fly=2.2;
 function hearts(){for(let i=0;i<18;i++){const h=document.createElement('div');h.className='heart';h.textContent=['♥','✦','♥'][i%3];
  h.style.cssText=`left:${Math.random()*95}vw;animation-delay:${Math.random()*.8}s;color:hsl(${320+Math.random()*60} 100% 70%)`;document.body.appendChild(h);setTimeout(()=>h.remove(),3600)}}
 function show(i){
  scene.remove(G);G.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&o.material.dispose()});G=new THREE.Group();scene.add(G);
- const l=L[i];cur=l.make();P={};document.documentElement.style.setProperty('--c',l.c);$('ar').textContent=l.ar;$('en').textContent=l.en;$('ctl').innerHTML='';
+ const l=L[i]||L[0];curL=l;const d=IDEA[l.t];$('name').textContent=l.t;$('idea').textContent=d[0];$('steps').innerHTML=d[1].map(x=>'<li>'+x+'</li>').join('');cur=l.make();P={};document.documentElement.style.setProperty('--c',l.c);$('ctl').innerHTML='';
  l.s.forEach(([k,name,u,a,b,v,step])=>{P[k]=v;const el=document.createElement('label');el.innerHTML=`<div><span>${name}</span><output>${v} ${u}</output></div><input type="range" min="${a}" max="${b}" step="${step}" value="${v}">`;
   el.querySelector('input').oninput=e=>{P[k]=+e.target.value;el.querySelector('output').textContent=P[k]+' '+u};$('ctl').appendChild(el)});
  $('q').textContent=l.q[0];$('opts').innerHTML='';l.q[1].forEach((o,j)=>{const b=document.createElement('button');b.textContent=o;
   b.onclick=()=>{if(j===l.q[2]){b.className='ok';hearts()}else b.className='no'};$('opts').appendChild(b)});
- [...$('tabs').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));t0=performance.now();fly=1.7;
+ t0=performance.now();fly=1.7;
 }
-L.forEach((l,i)=>{const b=document.createElement('button');b.textContent=l.t;b.style.setProperty('--c',l.c);b.onclick=()=>show(i);$('tabs').appendChild(b)});
+addEventListener('hashchange',()=>show(+location.hash.slice(1)||0));
 const pts=new Map();let pinch=0,idle=0;
 stage.onpointerdown=e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);stage.setPointerCapture(e.pointerId)};
 stage.onpointerup=stage.onpointercancel=e=>{pts.delete(e.pointerId);pinch=0};
@@ -159,7 +204,7 @@ stage.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;pts.set(e.poin
 function size(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h);composer&&composer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();show(+location.hash.slice(1)||0);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let last='';
-R.setAnimationLoop(()=>{const now=performance.now(),[v,f]=cur(P,(now-t0)/1000),u=L.find(l=>l.c===document.documentElement.style.getPropertyValue('--c')).u,s=v+' '+u;
+R.setAnimationLoop(()=>{const now=performance.now(),[v,f]=cur(P,(now-t0)/1000),u=curL.u,s=v+' '+u;
  if(s+f!==last){last=s+f;$('big').textContent=s;$('f').textContent=f+' = '+s}
  fly+=(1-fly)*.05;
  const sway=calm||now-idle<4000?0:Math.sin(now/3500)*.22,d=Math.max(14,13.5/cam.aspect)*zoom*fly,y=yaw+sway;
